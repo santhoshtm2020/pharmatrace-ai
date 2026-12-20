@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PharmaTrace AI — Data Cockpit</title>
+  <title>PharmaTrace AI — Core Data Cockpit</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
@@ -15,7 +15,7 @@
     }
 
     .glass-panel {
-      background: rgba(13, 20, 36, 0.80) !important;
+      background: rgba(13, 20, 36, 0.82) !important;
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border: 1px solid rgba(56, 189, 248, 0.16);
@@ -34,11 +34,15 @@
     .view-section.active {
       display: block;
     }
+
+    tr.cockpit-row.selected {
+      background: rgba(34, 211, 238, 0.16) !important;
+    }
   </style>
 </head>
 <body class="bg-[#050914] text-slate-100 min-h-screen font-sans antialiased flex flex-col">
 
-  <!-- Top Cockpit Toolbar (SAP ATTP Style) -->
+  <!-- Top Cockpit Toolbar (SAP ATTP /STTP/COCKPIT Style) -->
   <header class="glass-panel border-b border-slate-800/80 px-5 py-3 flex items-center justify-between sticky top-0 z-30">
     <div class="flex items-center gap-3">
       <button
@@ -50,7 +54,7 @@
       </button>
       <div>
         <h1 class="text-base font-bold text-cyan-400 tracking-tight leading-none">PharmaTrace AI — Data Cockpit</h1>
-        <p class="text-[11px] text-slate-400 mt-0.5">Real-Time Serialization &amp; GS1 Control Tower</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">SAP ATTP 3.0 Core Model · Live SQLite Repository</p>
       </div>
     </div>
 
@@ -73,33 +77,16 @@
     <!-- Left Navigation Tree -->
     <aside id="nav-sidebar" class="w-64 shrink-0 glass-panel border-r border-slate-800/80 p-4 flex flex-col gap-5 overflow-y-auto">
 
-      <!-- Group 1: Master Data -->
+      <!-- Group 1: Operational Actions -->
       <div>
-        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 mb-1.5">Master Data</div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 mb-1.5">Operations</div>
         <div class="space-y-1">
-          <button onclick="switchView('view-products')" data-view="view-products" class="nav-item w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
-            <span>🏷️</span> Trade Items (GTIN)
-          </button>
-        </div>
-      </div>
-
-      <!-- Group 2: Serial Number Management -->
-      <div>
-        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 mb-1.5">Serial Number Management</div>
-        <div class="space-y-1">
-          <button onclick="switchView('view-snm')" data-view="view-snm" class="nav-item w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
-            <span>🔢</span> Serial Number Generator
-          </button>
           <button onclick="switchView('view-verify')" data-view="view-verify" class="nav-item active w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
             <span>🔍</span> GS1 Barcode Verifier
           </button>
-        </div>
-      </div>
-
-      <!-- Group 3: Repository Browser -->
-      <div>
-        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 mb-1.5">Repository Browser</div>
-        <div class="space-y-1">
+          <button onclick="switchView('view-snm')" data-view="view-snm" class="nav-item w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>🔢</span> Serial Number Generator
+          </button>
           <button onclick="switchView('view-hierarchy')" data-view="view-hierarchy" class="nav-item w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
             <span>📦</span> Packaging Hierarchy
           </button>
@@ -109,18 +96,74 @@
           <button onclick="switchView('view-shipping')" data-view="view-shipping" class="nav-item w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
             <span>🚚</span> Shipping &amp; EPCIS Out
           </button>
-        </div>
-      </div>
-
-      <!-- Group 4: EPCIS & VRS -->
-      <div>
-        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 mb-1.5">Inbound &amp; Verification</div>
-        <div class="space-y-1">
           <button onclick="switchView('view-epcis')" data-view="view-epcis" class="nav-item w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
             <span>📥</span> EPCIS XML &amp; VRS Search
           </button>
-          <button onclick="switchView('view-logs')" data-view="view-logs" class="nav-item w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
-            <span>📋</span> Events / Activity Log
+        </div>
+      </div>
+
+      <!-- Group 2: Master Data (SQLite Tables) -->
+      <div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 mb-1.5">Master Data</div>
+        <div class="space-y-1">
+          <button onclick="openTable('md_business_partner', 'Business Partners', this)" class="nav-item w-full text-left px-3 py-1.5 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>🏢</span> Business Partners
+          </button>
+          <button onclick="openTable('md_location', 'Locations (Plants / SLoc)', this)" class="nav-item w-full text-left px-3 py-1.5 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>📍</span> Locations
+          </button>
+          <button onclick="openTable('md_trade_item', 'Trade Items (GTIN)', this)" class="nav-item w-full text-left px-3 py-1.5 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>🏷️</span> Trade Items
+          </button>
+          <button onclick="openTable('md_system', 'Systems', this)" class="nav-item w-full text-left px-3 py-1.5 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>🖥️</span> Systems
+          </button>
+        </div>
+      </div>
+
+      <!-- Group 3: Serial Number Management (SQLite Tables) -->
+      <div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 mb-1.5">Serial Number Mgmt</div>
+        <div class="space-y-1">
+          <button onclick="openTable('snr_profile', 'Serialization Profiles', this)" class="nav-item w-full text-left px-3 py-1.5 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>⚙️</span> Serialization Profiles
+          </button>
+          <button onclick="openTable('snr_range_def', 'Range Definitions', this)" class="nav-item w-full text-left px-3 py-1.5 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>📐</span> Range Definitions
+          </button>
+          <button onclick="openTable('snr_range', 'Ranges', this)" class="nav-item w-full text-left px-3 py-1.5 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>📊</span> Ranges
+          </button>
+          <button onclick="openTable('snr_serial', 'Serial Numbers', this)" class="nav-item w-full text-left px-3 py-1.5 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>🔢</span> Serial Numbers
+          </button>
+        </div>
+      </div>
+
+      <!-- Group 4: Repository Browser (SQLite Tables) -->
+      <div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 mb-1.5">Repository Browser</div>
+        <div class="space-y-1">
+          <button onclick="openTable('repo_lot', 'Lots (LGTIN)', this)" class="nav-item w-full text-left px-3 py-1.5 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>🧪</span> Lots (LGTIN)
+          </button>
+          <button onclick="openTable('repo_object', 'Objects (SGTIN / SSCC)', this)" class="nav-item w-full text-left px-3 py-1.5 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>📦</span> Serialized Objects
+          </button>
+          <button onclick="openTable('repo_event', 'Events', this)" class="nav-item w-full text-left px-3 py-1.5 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>⚡</span> Events
+          </button>
+          <button onclick="openTable('repo_event_object', 'Event ↔ Object Links', this)" class="nav-item w-full text-left px-3 py-1.5 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>🔗</span> Event-Object Links
+          </button>
+          <button onclick="openTable('repo_reporting_event', 'Reporting Events', this)" class="nav-item w-full text-left px-3 py-1.5 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>📤</span> Reporting Events
+          </button>
+          <button onclick="openTable('repo_biz_transaction', 'Business Transactions', this)" class="nav-item w-full text-left px-3 py-1.5 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>📄</span> Business Transactions
+          </button>
+          <button onclick="openTable('repo_auth_request', 'Authentication Requests', this)" class="nav-item w-full text-left px-3 py-1.5 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>✅</span> Auth Requests (VRS)
           </button>
         </div>
       </div>
@@ -129,7 +172,59 @@
 
     <!-- Right Entity Screen -->
     <main class="flex-1 p-6 overflow-y-auto">
-      <div class="max-w-4xl mx-auto space-y-6">
+      <div class="max-w-5xl mx-auto space-y-6">
+
+        <!-- GENERIC 3-PANE SAP ATTP DATA COCKPIT TABLE VIEW -->
+        <section id="view-cockpit-table" class="view-section">
+          <div class="space-y-4">
+
+            <!-- Pane 1: Selection Pane -->
+            <div class="glass-panel rounded-2xl p-5 shadow-xl">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <div>
+                  <h2 id="cockpit-title" class="text-sm font-semibold text-cyan-300">Entity Table</h2>
+                  <p id="cockpit-subtitle" class="text-[11px] text-slate-400 font-mono">table_name</p>
+                </div>
+                <span id="cockpit-count" class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px] font-medium">0 rows</span>
+              </div>
+              <div class="flex gap-2.5">
+                <input
+                  id="cockpit-search"
+                  type="text"
+                  placeholder="Filter rows (search any value, GTIN, SSCC, status, GLN...)"
+                  oninput="filterCockpitRows()"
+                  class="flex-1 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500"
+                />
+                <button
+                  onclick="refreshCurrentTable()"
+                  class="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs transition cursor-pointer"
+                >
+                  Refresh
+                </button>
+              </div>
+            </div>
+
+            <!-- Pane 2: Results Pane (ALV-style Grid) -->
+            <div class="glass-panel rounded-2xl p-5 shadow-xl">
+              <div class="text-xs font-semibold text-slate-300 mb-3">Results Pane</div>
+              <div class="overflow-x-auto max-h-80 overflow-y-auto border border-slate-800/80 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead id="cockpit-thead" class="bg-[#070b14] text-slate-400 uppercase text-[10px] tracking-wider sticky top-0"></thead>
+                  <tbody id="cockpit-tbody" class="divide-y divide-slate-800/70"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Pane 3: Details Pane -->
+            <div class="glass-panel rounded-2xl p-5 shadow-xl">
+              <div class="text-xs font-semibold text-slate-300 mb-3">Details Pane</div>
+              <div id="cockpit-details" class="bg-[#070b14]/90 border border-slate-800/80 rounded-xl p-4 text-xs text-slate-400">
+                Click any row in the Results Pane above to inspect all fields.
+              </div>
+            </div>
+
+          </div>
+        </section>
 
         <!-- VIEW 1: GS1 Barcode Verifier -->
         <section id="view-verify" class="view-section active">
@@ -137,7 +232,7 @@
             <div class="flex items-center justify-between mb-4">
               <div>
                 <h2 class="text-sm font-semibold text-slate-100">GS1 Barcode Verifier</h2>
-                <p class="text-[11px] text-slate-400">Decode and validate SGTIN element strings</p>
+                <p class="text-[11px] text-slate-400">Decode and validate SGTIN element strings (logged to repo_auth_request)</p>
               </div>
               <span class="px-2 py-0.5 rounded bg-cyan-950/70 border border-cyan-800/60 text-cyan-300 text-[10px] font-semibold">SNM / Auth</span>
             </div>
@@ -165,7 +260,7 @@
             <div class="flex items-center justify-between mb-4">
               <div>
                 <h2 class="text-sm font-semibold text-slate-100">Serial Number Management (SNM)</h2>
-                <p class="text-[11px] text-slate-400">Range: RNG-US-001 · Generate randomized or sequential pools</p>
+                <p class="text-[11px] text-slate-400">Range: RNG-US-001 · Saved directly to snr_serial &amp; snr_range</p>
               </div>
               <span class="px-2 py-0.5 rounded bg-emerald-950/70 border border-emerald-800/60 text-emerald-300 text-[10px] font-semibold">Active Range</span>
             </div>
@@ -198,31 +293,7 @@
           </div>
         </section>
 
-        <!-- VIEW 3: Trade Items (Master Data) -->
-        <section id="view-products" class="view-section">
-          <div class="glass-panel rounded-2xl p-6 shadow-xl">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <h2 class="text-sm font-semibold text-slate-100">Trade Items (Product Master Data)</h2>
-                <p class="text-[11px] text-slate-400">Maintain GTINs across country portfolios</p>
-              </div>
-              <span class="text-[11px] text-slate-400">Phase A</span>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 mb-4">
-              <input id="prod-gtin" type="text" placeholder="GTIN (14 digits)" class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-cyan-500" />
-              <input id="prod-name" type="text" placeholder="Medicine Name" class="md:col-span-2 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500" />
-              <div class="flex gap-2">
-                <input id="prod-country" type="text" placeholder="US" maxlength="2" class="w-16 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 uppercase focus:outline-none focus:border-cyan-500" />
-                <button onclick="addProduct()" class="flex-1 bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-xs py-2 rounded-lg transition cursor-pointer">
-                  + Add
-                </button>
-              </div>
-            </div>
-            <div id="product-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
-          </div>
-        </section>
-
-        <!-- VIEW 4: Packaging Hierarchy & Aggregation -->
+        <!-- VIEW 3: Packaging Hierarchy & Aggregation -->
         <section id="view-hierarchy" class="view-section">
           <div class="glass-panel rounded-2xl p-6 shadow-xl">
             <div class="flex items-center justify-between mb-4">
@@ -267,7 +338,7 @@
           </div>
         </section>
 
-        <!-- VIEW 5: Decommissioning -->
+        <!-- VIEW 4: Decommissioning -->
         <section id="view-decommission" class="view-section">
           <div class="glass-panel rounded-2xl p-6 shadow-xl">
             <div class="flex items-center justify-between mb-4">
@@ -312,7 +383,7 @@
           </div>
         </section>
 
-        <!-- VIEW 6: Shipping & Outbound EPCIS -->
+        <!-- VIEW 5: Shipping & Outbound EPCIS -->
         <section id="view-shipping" class="view-section">
           <div class="glass-panel rounded-2xl p-6 shadow-xl">
             <div class="flex items-center justify-between mb-4">
@@ -357,7 +428,7 @@
           </div>
         </section>
 
-        <!-- VIEW 7: Inbound EPCIS 1.2 XML Upload & VRS Search -->
+        <!-- VIEW 6: Inbound EPCIS 1.2 XML Upload & VRS Search -->
         <section id="view-epcis" class="view-section">
           <div class="glass-panel rounded-2xl p-6 shadow-xl">
             <div class="flex items-center justify-between mb-4">
@@ -411,7 +482,7 @@
           </div>
         </section>
 
-        <!-- VIEW 8: Live Activity / Application Log -->
+        <!-- VIEW 7: Live Activity / Application Log -->
         <section id="view-logs" class="view-section">
           <div class="glass-panel rounded-2xl p-6 shadow-xl">
             <div class="flex items-center justify-between mb-4">
@@ -436,6 +507,11 @@
     let firstLog = true;
     let lastGeneratedSerials = [];
 
+    // Data Cockpit Table Browser State
+    let currentTableName = "";
+    let currentTableTitle = "";
+    let currentTableRows = [];
+
     function switchView(viewId) {
       document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
       document.getElementById(viewId).classList.add("active");
@@ -446,8 +522,93 @@
     }
 
     function toggleSidebar() {
-      const sb = document.getElementById("nav-sidebar");
-      sb.classList.toggle("hidden");
+      document.getElementById("nav-sidebar").classList.toggle("hidden");
+    }
+
+    async function openTable(tableName, title, btnEl) {
+      currentTableName = tableName;
+      currentTableTitle = title;
+
+      document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
+      document.getElementById("view-cockpit-table").classList.add("active");
+
+      document.querySelectorAll(".nav-item").forEach(btn => btn.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+
+      document.getElementById("cockpit-title").textContent = title;
+      document.getElementById("cockpit-subtitle").textContent = tableName;
+      document.getElementById("cockpit-search").value = "";
+      document.getElementById("cockpit-details").innerHTML = `<span class="text-slate-500">Loading ${tableName}...</span>`;
+
+      await refreshCurrentTable();
+    }
+
+    async function refreshCurrentTable() {
+      if (!currentTableName) return;
+      const res = await fetch(`/api/cockpit/${encodeURIComponent(currentTableName)}`);
+      const data = await res.json();
+      currentTableRows = data.rows || [];
+      renderCockpitTable(currentTableRows);
+    }
+
+    function filterCockpitRows() {
+      const q = document.getElementById("cockpit-search").value.trim().toLowerCase();
+      if (!q) {
+        renderCockpitTable(currentTableRows);
+        return;
+      }
+      const filtered = currentTableRows.filter(row =>
+        Object.values(row).some(v => String(v ?? "").toLowerCase().includes(q))
+      );
+      renderCockpitTable(filtered);
+    }
+
+    function renderCockpitTable(rows) {
+      const thead = document.getElementById("cockpit-thead");
+      const tbody = document.getElementById("cockpit-tbody");
+      const countEl = document.getElementById("cockpit-count");
+      const detailsEl = document.getElementById("cockpit-details");
+
+      countEl.textContent = `${rows.length} row${rows.length === 1 ? "" : "s"}`;
+
+      if (rows.length === 0) {
+        thead.innerHTML = "";
+        tbody.innerHTML = `<tr><td class="px-4 py-6 text-slate-500 text-center">No records found in ${currentTableName}.</td></tr>`;
+        detailsEl.innerHTML = `<span class="text-slate-500">No record selected.</span>`;
+        return;
+      }
+
+      const cols = Object.keys(rows[0]);
+      thead.innerHTML = `<tr>${cols.map(c => `<th class="px-3 py-2 font-semibold whitespace-nowrap">${c}</th>`).join("")}</tr>`;
+
+      tbody.innerHTML = rows.map((row, idx) => `
+        <tr class="cockpit-row hover:bg-slate-800/60 cursor-pointer transition" onclick="selectCockpitRow(${idx}, this)">
+          ${cols.map(c => `<td class="px-3 py-2 font-mono text-[11px] text-slate-200 whitespace-nowrap">${row[c] ?? ""}</td>`).join("")}
+        </tr>
+      `).join("");
+
+      detailsEl.innerHTML = `<span class="text-slate-400">Click any row in the Results Pane above to inspect all fields.</span>`;
+    }
+
+    function selectCockpitRow(idx, trEl) {
+      document.querySelectorAll(".cockpit-row").forEach(r => r.classList.remove("selected"));
+      trEl.classList.add("selected");
+
+      const q = document.getElementById("cockpit-search").value.trim().toLowerCase();
+      const visibleRows = q
+        ? currentTableRows.filter(row => Object.values(row).some(v => String(v ?? "").toLowerCase().includes(q)))
+        : currentTableRows;
+      const row = visibleRows[idx];
+      if (!row) return;
+
+      const fieldsHtml = Object.entries(row).map(([k, v]) => `
+        <div class="bg-[#0d1424] border border-slate-800/80 rounded-lg px-3 py-2">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500">${k}</div>
+          <div class="text-xs text-cyan-200 font-mono break-all mt-0.5">${v ?? "—"}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("cockpit-details").innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${fieldsHtml}</div>`;
     }
 
     function addLog(badgeText, badgeClass, detail, timestamp, eventId) {
@@ -515,7 +676,6 @@
       const msg = JSON.parse(event.data);
       renderEventMessage(msg);
 
-      if (msg.type === "PRODUCT_CREATED") loadProducts();
       if (msg.type === "AGGREGATION_PACK") loadHierarchy();
       if (msg.type === "DECOMMISSION") {
         loadDecommissioned();
@@ -573,37 +733,6 @@
         </div>
         <div class="flex flex-wrap gap-1.5">${pills}</div>
       `;
-    }
-
-    async function loadProducts() {
-      const res = await fetch("/api/products");
-      const data = await res.json();
-      const list = document.getElementById("product-list");
-      list.innerHTML = (data.products || []).map(p => `
-        <div class="flex items-center justify-between bg-[#070b14]/90 border border-slate-800/80 rounded-xl px-3.5 py-2.5">
-          <div>
-            <div class="text-slate-200 font-medium">${p.name}</div>
-            <div class="text-slate-500 font-mono text-[11px]">GTIN: ${p.gtin}</div>
-          </div>
-          <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-semibold">${p.country}</span>
-        </div>
-      `).join("");
-    }
-
-    async function addProduct() {
-      const gtin = document.getElementById("prod-gtin").value.trim();
-      const name = document.getElementById("prod-name").value.trim();
-      const country = document.getElementById("prod-country").value.trim() || "US";
-      if (!gtin || !name) return;
-
-      await fetch("/api/products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ gtin, name, country })
-      });
-      document.getElementById("prod-gtin").value = "";
-      document.getElementById("prod-name").value = "";
-      document.getElementById("prod-country").value = "";
     }
 
     async function loadHierarchy() {
@@ -856,7 +985,6 @@
     }
 
     // Load initial data on startup
-    loadProducts();
     loadHierarchy();
     loadDecommissioned();
     loadShipments();
