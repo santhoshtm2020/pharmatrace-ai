@@ -201,7 +201,28 @@
                 >
                   Refresh
                 </button>
+                <button
+                  onclick="toggleCreateForm()"
+                  class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition cursor-pointer"
+                >
+                  + Create
+                </button>
               </div>
+            </div>
+
+            <!-- Dynamic Create Record Panel (Hidden by default) -->
+            <div id="cockpit-create-panel" class="hidden glass-panel rounded-2xl p-5 shadow-xl">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-emerald-300">Create New Record</span>
+                <button onclick="toggleCreateForm()" class="text-xs text-slate-400 hover:text-slate-200 cursor-pointer">✕ Close</button>
+              </div>
+              <div id="cockpit-create-fields" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-3"></div>
+              <button
+                onclick="submitCockpitRecord()"
+                class="px-5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition cursor-pointer"
+              >
+                Save to SQLite
+              </button>
             </div>
 
             <!-- Pane 2: Results Pane (ALV-style Grid) -->
@@ -511,6 +532,7 @@
     let currentTableName = "";
     let currentTableTitle = "";
     let currentTableRows = [];
+    let currentTableSchema = [];
 
     function switchView(viewId) {
       document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
@@ -535,6 +557,7 @@
       document.querySelectorAll(".nav-item").forEach(btn => btn.classList.remove("active"));
       if (btnEl) btnEl.classList.add("active");
 
+      document.getElementById("cockpit-create-panel").classList.add("hidden");
       document.getElementById("cockpit-title").textContent = title;
       document.getElementById("cockpit-subtitle").textContent = tableName;
       document.getElementById("cockpit-search").value = "";
@@ -549,6 +572,56 @@
       const data = await res.json();
       currentTableRows = data.rows || [];
       renderCockpitTable(currentTableRows);
+    }
+
+    async function toggleCreateForm() {
+      const panel = document.getElementById("cockpit-create-panel");
+      panel.classList.toggle("hidden");
+      if (panel.classList.contains("hidden") || !currentTableName) return;
+
+      const res = await fetch(`/api/cockpit/${encodeURIComponent(currentTableName)}/schema`);
+      const data = await res.json();
+      currentTableSchema = data.columns || [];
+
+      document.getElementById("cockpit-create-fields").innerHTML = currentTableSchema.map(col => `
+        <div>
+          <label class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">
+            ${col.name}${col.notnull ? " *" : ""}
+          </label>
+          <input
+            id="create-col-${col.name}"
+            type="${col.type.includes("INT") || col.type.includes("REAL") ? "number" : "text"}"
+            placeholder="${col.type || "TEXT"}"
+            class="w-full bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-1.5 text-xs text-slate-200 font-mono focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+      `).join("");
+    }
+
+    async function submitCockpitRecord() {
+      if (!currentTableName || currentTableSchema.length === 0) return;
+      const payload = {};
+      currentTableSchema.forEach(col => {
+        const el = document.getElementById(`create-col-${col.name}`);
+        const val = el ? el.value.trim() : "";
+        if (val !== "") {
+          payload[col.name] = (col.type.includes("INT") || col.type.includes("REAL")) ? Number(val) : val;
+        }
+      });
+
+      const res = await fetch(`/api/cockpit/${encodeURIComponent(currentTableName)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        document.getElementById("cockpit-create-panel").classList.add("hidden");
+        await refreshCurrentTable();
+      } else {
+        const err = await res.json();
+        alert(err.detail || "Failed to insert record");
+      }
     }
 
     function filterCockpitRows() {
