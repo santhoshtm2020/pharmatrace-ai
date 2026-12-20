@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PharmaTrace AI — Control Tower</title>
+  <title>PharmaTrace AI — Data Cockpit</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
@@ -14,291 +14,420 @@
       min-height: 100vh;
     }
 
-    /* Subtle frosted-glass look on your dashboard cards so the map shows through softly */
-    .glass-card {
-      background: rgba(13, 20, 36, 0.78) !important;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+    .glass-panel {
+      background: rgba(13, 20, 36, 0.80) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border: 1px solid rgba(56, 189, 248, 0.16);
+    }
+
+    .nav-item.active {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: rgba(34, 211, 238, 0.45);
+      color: #22d3ee;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
     }
   </style>
 </head>
-<body class="bg-[#050914] text-slate-100 min-h-screen font-sans antialiased">
-  <div class="max-w-5xl mx-auto px-6 py-8">
+<body class="bg-[#050914] text-slate-100 min-h-screen font-sans antialiased flex flex-col">
 
-    <!-- Header -->
-    <div class="flex items-center justify-between mb-8">
+  <!-- Top Cockpit Toolbar (SAP ATTP Style) -->
+  <header class="glass-panel border-b border-slate-800/80 px-5 py-3 flex items-center justify-between sticky top-0 z-30">
+    <div class="flex items-center gap-3">
+      <button
+        onclick="toggleSidebar()"
+        class="px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700/70 transition cursor-pointer"
+        title="Show/Hide Navigation Tree"
+      >
+        ☰ Tree
+      </button>
       <div>
-        <h1 class="text-2xl font-bold text-cyan-400 tracking-tight">PharmaTrace AI</h1>
-        <p class="text-xs text-slate-400 mt-0.5">Real-Time Serialization &amp; GS1 Control Tower</p>
+        <h1 class="text-base font-bold text-cyan-400 tracking-tight leading-none">PharmaTrace AI — Data Cockpit</h1>
+        <p class="text-[11px] text-slate-400 mt-0.5">Real-Time Serialization &amp; GS1 Control Tower</p>
       </div>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <button
+        onclick="switchView('view-logs')"
+        class="px-3 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/70 text-xs font-medium transition cursor-pointer"
+      >
+        📋 Display Log
+      </button>
       <span id="ws-status" class="px-3 py-1 rounded-full text-xs font-medium bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">
         ● Connecting...
       </span>
     </div>
+  </header>
 
-    <!-- Top Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+  <!-- Main Workspace: Left Navigation Tree + Right Entity Screen -->
+  <div class="flex flex-1 min-h-0">
 
-      <!-- 1. GS1 Barcode Verifier -->
-      <div class="glass-card rounded-2xl p-6 shadow-xl">
-        <h2 class="text-sm font-semibold text-slate-200 mb-4">1. GS1 Barcode Verifier</h2>
-        <input
-          id="barcode-input"
-          type="text"
-          value="(01)07501200000027(21)81502241000000000004(17)281231(10)BATCH001"
-          class="w-full bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3.5 py-2.5 text-xs text-slate-200 font-mono focus:outline-none focus:border-cyan-500 mb-3"
-        />
-        <button
-          onclick="verifyBarcode()"
-          class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm py-2.5 rounded-lg transition cursor-pointer"
-        >
-          Verify Product Barcode
-        </button>
+    <!-- Left Navigation Tree -->
+    <aside id="nav-sidebar" class="w-64 shrink-0 glass-panel border-r border-slate-800/80 p-4 flex flex-col gap-5 overflow-y-auto">
 
-        <div id="verify-result" class="mt-4 bg-[#070b14]/90 border border-slate-800/80 rounded-xl p-4 text-xs text-slate-400">
-          No barcode verified yet.
-        </div>
-      </div>
-
-      <!-- 2. Serial Number Generator -->
-      <div class="glass-card rounded-2xl p-6 shadow-xl">
-        <h2 class="text-sm font-semibold text-slate-200 mb-4">2. Serial Number Generator</h2>
-        <div class="flex gap-2.5 mb-3">
-          <input
-            id="snm-qty"
-            type="number"
-            min="1"
-            max="50"
-            value="5"
-            class="w-24 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
-          />
-          <select
-            id="snm-mode"
-            class="flex-1 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
-          >
-            <option value="randomized">Randomized</option>
-            <option value="sequential">Sequential</option>
-          </select>
-        </div>
-        <button
-          onclick="generateSerials()"
-          class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm py-2.5 rounded-lg transition cursor-pointer"
-        >
-          Generate Serial Numbers
-        </button>
-
-        <div id="snm-result" class="mt-4 bg-[#070b14]/90 border border-slate-800/80 rounded-xl p-4 text-xs text-slate-400">
-          No serial numbers generated yet.
-        </div>
-      </div>
-    </div>
-
-    <!-- 3. Product Master Data (Phase A) -->
-    <div class="glass-card rounded-2xl p-6 shadow-xl mb-6">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-sm font-semibold text-slate-200">3. Product Master Data (Phase A)</h2>
-        <span class="text-[11px] text-slate-400">GTIN Trade Items</span>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 mb-4">
-        <input id="prod-gtin" type="text" placeholder="GTIN (14 digits)" class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-cyan-500" />
-        <input id="prod-name" type="text" placeholder="Medicine Name" class="md:col-span-2 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500" />
-        <div class="flex gap-2">
-          <input id="prod-country" type="text" placeholder="US" maxlength="2" class="w-16 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 uppercase focus:outline-none focus:border-cyan-500" />
-          <button onclick="addProduct()" class="flex-1 bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-xs py-2 rounded-lg transition cursor-pointer">
-            + Add
+      <!-- Group 1: Master Data -->
+      <div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 mb-1.5">Master Data</div>
+        <div class="space-y-1">
+          <button onclick="switchView('view-products')" data-view="view-products" class="nav-item w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>🏷️</span> Trade Items (GTIN)
           </button>
         </div>
       </div>
-      <div id="product-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
-    </div>
 
-    <!-- 4. Aggregation: Pack to Case SSCC (Phase B, Stage 12) -->
-    <div class="glass-card rounded-2xl p-6 shadow-xl mb-6">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-sm font-semibold text-slate-200">4. Aggregation — Pack to Case (Stage 12)</h2>
-        <span class="text-[11px] text-slate-400">Parent SSCC → Child Serials</span>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 mb-4">
-        <input
-          id="agg-sscc"
-          type="text"
-          value="003953720000000018"
-          placeholder="Case SSCC"
-          class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-amber-500"
-        />
-        <input
-          id="agg-children"
-          type="text"
-          placeholder="Serials comma-separated (or click Use Last)"
-          class="md:col-span-2 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-amber-500"
-        />
-        <div class="flex gap-2">
-          <button
-            onclick="useLastSerials()"
-            class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-semibold text-xs px-3 py-2 rounded-lg transition cursor-pointer"
-          >
-            Use Last
+      <!-- Group 2: Serial Number Management -->
+      <div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 mb-1.5">Serial Number Management</div>
+        <div class="space-y-1">
+          <button onclick="switchView('view-snm')" data-view="view-snm" class="nav-item w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>🔢</span> Serial Number Generator
           </button>
-          <button
-            onclick="packToCase()"
-            class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs py-2 rounded-lg transition cursor-pointer"
-          >
-            Pack Case
+          <button onclick="switchView('view-verify')" data-view="view-verify" class="nav-item active w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>🔍</span> GS1 Barcode Verifier
           </button>
         </div>
       </div>
-      <div id="hierarchy-list" class="space-y-2.5 text-xs text-slate-400">
-        No cases packed yet.
-      </div>
-    </div>
 
-    <!-- 5. Decommissioning (Phase B, Stage 11) -->
-    <div class="glass-card rounded-2xl p-6 shadow-xl mb-6">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-sm font-semibold text-slate-200">5. Decommissioning (Stage 11)</h2>
-        <span class="text-[11px] text-rose-400">Block damaged / rejected serials</span>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 mb-4">
-        <input
-          id="dec-serial"
-          type="text"
-          placeholder="Serial Number"
-          class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-rose-500"
-        />
-        <select
-          id="dec-reason"
-          class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-rose-500"
-        >
-          <option value="DAMAGED">DAMAGED</option>
-          <option value="EXPIRED">EXPIRED</option>
-          <option value="RECALLED">RECALLED</option>
-          <option value="QUALITY_REJECT">QUALITY_REJECT</option>
-        </select>
-        <input
-          id="dec-note"
-          type="text"
-          placeholder="Note (e.g. Label torn)"
-          class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-rose-500"
-        />
-        <button
-          onclick="decommissionSerial()"
-          class="bg-rose-500 hover:bg-rose-400 text-white font-semibold text-xs py-2 rounded-lg transition cursor-pointer"
-        >
-          Decommission
-        </button>
-      </div>
-      <div id="decommission-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-400">
-        No decommissioned serials yet.
-      </div>
-    </div>
-
-    <!-- 6. Warehouse Shipping & Outbound EPCIS Event (Phase D, Stage 23–24) -->
-    <div class="glass-card rounded-2xl p-6 shadow-xl mb-6">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-sm font-semibold text-slate-200">6. Warehouse Shipping &amp; Outbound EPCIS (Stage 23–24)</h2>
-        <span class="text-[11px] text-sky-400">Dispatch packed Case SSCC &amp; Export XML</span>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 mb-4">
-        <input
-          id="ship-sscc"
-          type="text"
-          value="003953720000000018"
-          placeholder="Case SSCC"
-          class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-sky-500"
-        />
-        <input
-          id="ship-dest"
-          type="text"
-          value="McKesson"
-          placeholder="Destination / Wholesaler"
-          class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500"
-        />
-        <input
-          id="ship-deliv"
-          type="text"
-          value="DEL-2026-001"
-          placeholder="Delivery No."
-          class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-sky-500"
-        />
-        <button
-          onclick="shipCase()"
-          class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs py-2 rounded-lg transition cursor-pointer"
-        >
-          Ship Case
-        </button>
-      </div>
-      <div id="shipment-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-400">
-        No shipments dispatched yet.
-      </div>
-    </div>
-
-    <!-- 7. Inbound EPCIS 1.2 XML Upload, Parser & VRS Serial Search -->
-    <div class="glass-card rounded-2xl p-6 shadow-xl mb-6">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-sm font-semibold text-slate-200">7. Inbound EPCIS 1.2 XML Upload &amp; VRS Search</h2>
-        <span class="text-[11px] text-violet-400">Ingest real SAP ATTP .xml files &amp; verify serials</span>
-      </div>
-
-      <!-- File Upload Row -->
-      <div class="flex flex-col sm:flex-row gap-2.5 mb-4">
-        <input
-          id="epcis-file"
-          type="file"
-          accept=".xml"
-          class="flex-1 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-300 file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-violet-600 file:text-white hover:file:bg-violet-500"
-        />
-        <button
-          onclick="uploadEpcisXml()"
-          class="bg-violet-500 hover:bg-violet-400 text-white font-semibold text-xs px-5 py-2 rounded-lg transition cursor-pointer"
-        >
-          Parse &amp; Index XML
-        </button>
-      </div>
-
-      <!-- Parse Summary -->
-      <div id="epcis-parse-result" class="bg-[#070b14]/90 border border-slate-800/80 rounded-xl p-4 text-xs text-slate-400 mb-4">
-        No EPCIS XML file uploaded yet.
-      </div>
-
-      <!-- VRS Serial Search Bar -->
-      <div class="border-t border-slate-800/80 pt-4">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-semibold text-slate-300">VRS Serial Lookup</span>
-          <span class="text-[11px] text-slate-500">Checks uploaded XML index &amp; local decommissioned list</span>
-        </div>
-        <div class="flex gap-2.5 mb-3">
-          <input
-            id="vrs-search-input"
-            type="text"
-            placeholder="Enter serial number (or click a sample serial pill above)"
-            class="flex-1 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3.5 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-cyan-500"
-            onkeydown="if(event.key==='Enter') searchSerial()"
-          />
-          <button
-            onclick="searchSerial()"
-            class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs px-5 py-2 rounded-lg transition cursor-pointer"
-          >
-            Lookup
+      <!-- Group 3: Repository Browser -->
+      <div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 mb-1.5">Repository Browser</div>
+        <div class="space-y-1">
+          <button onclick="switchView('view-hierarchy')" data-view="view-hierarchy" class="nav-item w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>📦</span> Packaging Hierarchy
+          </button>
+          <button onclick="switchView('view-decommission')" data-view="view-decommission" class="nav-item w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>⛔</span> Decommissioning
+          </button>
+          <button onclick="switchView('view-shipping')" data-view="view-shipping" class="nav-item w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>🚚</span> Shipping &amp; EPCIS Out
           </button>
         </div>
-        <div id="vrs-search-result" class="bg-[#070b14]/90 border border-slate-800/80 rounded-xl p-3.5 text-xs text-slate-500">
-          Enter a serial number to verify its status.
+      </div>
+
+      <!-- Group 4: EPCIS & VRS -->
+      <div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 mb-1.5">Inbound &amp; Verification</div>
+        <div class="space-y-1">
+          <button onclick="switchView('view-epcis')" data-view="view-epcis" class="nav-item w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>📥</span> EPCIS XML &amp; VRS Search
+          </button>
+          <button onclick="switchView('view-logs')" data-view="view-logs" class="nav-item w-full text-left px-3 py-2 rounded-lg border border-transparent text-xs text-slate-300 hover:bg-slate-800/60 transition cursor-pointer flex items-center gap-2">
+            <span>📋</span> Events / Activity Log
+          </button>
         </div>
       </div>
-    </div>
 
-    <!-- Live Activity Log -->
-    <div class="glass-card rounded-2xl p-6 shadow-xl">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-sm font-semibold text-slate-200">Live Activity Log</h2>
-        <span class="text-[11px] text-slate-400">Click XML on any row to export EPCIS 1.2</span>
-      </div>
-      <div id="activity-log" class="space-y-2.5">
-        <div class="text-xs text-slate-500">Waiting for events...</div>
-      </div>
-    </div>
+    </aside>
 
+    <!-- Right Entity Screen -->
+    <main class="flex-1 p-6 overflow-y-auto">
+      <div class="max-w-4xl mx-auto space-y-6">
+
+        <!-- VIEW 1: GS1 Barcode Verifier -->
+        <section id="view-verify" class="view-section active">
+          <div class="glass-panel rounded-2xl p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-sm font-semibold text-slate-100">GS1 Barcode Verifier</h2>
+                <p class="text-[11px] text-slate-400">Decode and validate SGTIN element strings</p>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-cyan-950/70 border border-cyan-800/60 text-cyan-300 text-[10px] font-semibold">SNM / Auth</span>
+            </div>
+            <input
+              id="barcode-input"
+              type="text"
+              value="(01)07501200000027(21)81502241000000000004(17)281231(10)BATCH001"
+              class="w-full bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3.5 py-2.5 text-xs text-slate-200 font-mono focus:outline-none focus:border-cyan-500 mb-3"
+            />
+            <button
+              onclick="verifyBarcode()"
+              class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm py-2.5 rounded-lg transition cursor-pointer"
+            >
+              Verify Product Barcode
+            </button>
+            <div id="verify-result" class="mt-4 bg-[#070b14]/90 border border-slate-800/80 rounded-xl p-4 text-xs text-slate-400">
+              No barcode verified yet.
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: Serial Number Generator -->
+        <section id="view-snm" class="view-section">
+          <div class="glass-panel rounded-2xl p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-sm font-semibold text-slate-100">Serial Number Management (SNM)</h2>
+                <p class="text-[11px] text-slate-400">Range: RNG-US-001 · Generate randomized or sequential pools</p>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-emerald-950/70 border border-emerald-800/60 text-emerald-300 text-[10px] font-semibold">Active Range</span>
+            </div>
+            <div class="flex gap-2.5 mb-3">
+              <input
+                id="snm-qty"
+                type="number"
+                min="1"
+                max="50"
+                value="5"
+                class="w-24 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+              />
+              <select
+                id="snm-mode"
+                class="flex-1 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+              >
+                <option value="randomized">Randomized</option>
+                <option value="sequential">Sequential</option>
+              </select>
+            </div>
+            <button
+              onclick="generateSerials()"
+              class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm py-2.5 rounded-lg transition cursor-pointer"
+            >
+              Generate Serial Numbers
+            </button>
+            <div id="snm-result" class="mt-4 bg-[#070b14]/90 border border-slate-800/80 rounded-xl p-4 text-xs text-slate-400">
+              No serial numbers generated yet.
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: Trade Items (Master Data) -->
+        <section id="view-products" class="view-section">
+          <div class="glass-panel rounded-2xl p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-sm font-semibold text-slate-100">Trade Items (Product Master Data)</h2>
+                <p class="text-[11px] text-slate-400">Maintain GTINs across country portfolios</p>
+              </div>
+              <span class="text-[11px] text-slate-400">Phase A</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 mb-4">
+              <input id="prod-gtin" type="text" placeholder="GTIN (14 digits)" class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-cyan-500" />
+              <input id="prod-name" type="text" placeholder="Medicine Name" class="md:col-span-2 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500" />
+              <div class="flex gap-2">
+                <input id="prod-country" type="text" placeholder="US" maxlength="2" class="w-16 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 uppercase focus:outline-none focus:border-cyan-500" />
+                <button onclick="addProduct()" class="flex-1 bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-xs py-2 rounded-lg transition cursor-pointer">
+                  + Add
+                </button>
+              </div>
+            </div>
+            <div id="product-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: Packaging Hierarchy & Aggregation -->
+        <section id="view-hierarchy" class="view-section">
+          <div class="glass-panel rounded-2xl p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-sm font-semibold text-slate-100">Aggregation &amp; Packaging Hierarchy (Stage 12)</h2>
+                <p class="text-[11px] text-slate-400">Pack serialized units into a parent Case SSCC and inspect the tree</p>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-amber-950/70 border border-amber-800/60 text-amber-300 text-[10px] font-semibold">SSCC → SGTIN</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 mb-5">
+              <input
+                id="agg-sscc"
+                type="text"
+                value="003953720000000018"
+                placeholder="Case SSCC"
+                class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-amber-500"
+              />
+              <input
+                id="agg-children"
+                type="text"
+                placeholder="Serials comma-separated (or click Use Last)"
+                class="md:col-span-2 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-amber-500"
+              />
+              <div class="flex gap-2">
+                <button
+                  onclick="useLastSerials()"
+                  class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-semibold text-xs px-3 py-2 rounded-lg transition cursor-pointer"
+                >
+                  Use Last
+                </button>
+                <button
+                  onclick="packToCase()"
+                  class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs py-2 rounded-lg transition cursor-pointer"
+                >
+                  Pack Case
+                </button>
+              </div>
+            </div>
+            <div id="hierarchy-list" class="space-y-3 text-xs text-slate-400">
+              No cases packed yet. Pack serials above to view the hierarchy tree.
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: Decommissioning -->
+        <section id="view-decommission" class="view-section">
+          <div class="glass-panel rounded-2xl p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-sm font-semibold text-slate-100">Decommissioning (Stage 11)</h2>
+                <p class="text-[11px] text-slate-400">Block damaged, expired, or recalled serials and auto-unpack from parent SSCC</p>
+              </div>
+              <span class="text-[11px] text-rose-400">Object Event</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 mb-4">
+              <input
+                id="dec-serial"
+                type="text"
+                placeholder="Serial Number"
+                class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-rose-500"
+              />
+              <select
+                id="dec-reason"
+                class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-rose-500"
+              >
+                <option value="DAMAGED">DAMAGED</option>
+                <option value="EXPIRED">EXPIRED</option>
+                <option value="RECALLED">RECALLED</option>
+                <option value="QUALITY_REJECT">QUALITY_REJECT</option>
+              </select>
+              <input
+                id="dec-note"
+                type="text"
+                placeholder="Note (e.g. Label torn)"
+                class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-rose-500"
+              />
+              <button
+                onclick="decommissionSerial()"
+                class="bg-rose-500 hover:bg-rose-400 text-white font-semibold text-xs py-2 rounded-lg transition cursor-pointer"
+              >
+                Decommission
+              </button>
+            </div>
+            <div id="decommission-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-400">
+              No decommissioned serials yet.
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: Shipping & Outbound EPCIS -->
+        <section id="view-shipping" class="view-section">
+          <div class="glass-panel rounded-2xl p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-sm font-semibold text-slate-100">Warehouse Shipping &amp; Outbound EPCIS (Stage 23–24)</h2>
+                <p class="text-[11px] text-slate-400">Dispatch packed Case SSCC and download EPCIS 1.2 XML</p>
+              </div>
+              <span class="text-[11px] text-sky-400">SCN Outbound</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 mb-4">
+              <input
+                id="ship-sscc"
+                type="text"
+                value="003953720000000018"
+                placeholder="Case SSCC"
+                class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-sky-500"
+              />
+              <input
+                id="ship-dest"
+                type="text"
+                value="McKesson"
+                placeholder="Destination / Wholesaler"
+                class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500"
+              />
+              <input
+                id="ship-deliv"
+                type="text"
+                value="DEL-2026-001"
+                placeholder="Delivery No."
+                class="bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-sky-500"
+              />
+              <button
+                onclick="shipCase()"
+                class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs py-2 rounded-lg transition cursor-pointer"
+              >
+                Ship Case
+              </button>
+            </div>
+            <div id="shipment-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-400">
+              No shipments dispatched yet.
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 7: Inbound EPCIS 1.2 XML Upload & VRS Search -->
+        <section id="view-epcis" class="view-section">
+          <div class="glass-panel rounded-2xl p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-sm font-semibold text-slate-100">Inbound EPCIS 1.2 XML Upload &amp; VRS Search</h2>
+                <p class="text-[11px] text-slate-400">Ingest real SAP ATTP .xml files and run instant serial verification</p>
+              </div>
+              <span class="text-[11px] text-violet-400">EPCIS 1.2 / VRS</span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5 mb-4">
+              <input
+                id="epcis-file"
+                type="file"
+                accept=".xml"
+                class="flex-1 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-300 file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-violet-600 file:text-white hover:file:bg-violet-500"
+              />
+              <button
+                onclick="uploadEpcisXml()"
+                class="bg-violet-500 hover:bg-violet-400 text-white font-semibold text-xs px-5 py-2 rounded-lg transition cursor-pointer"
+              >
+                Parse &amp; Index XML
+              </button>
+            </div>
+            <div id="epcis-parse-result" class="bg-[#070b14]/90 border border-slate-800/80 rounded-xl p-4 text-xs text-slate-400 mb-4">
+              No EPCIS XML file uploaded yet.
+            </div>
+            <div class="border-t border-slate-800/80 pt-4">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-300">VRS Serial Lookup</span>
+                <span class="text-[11px] text-slate-500">Checks uploaded XML index &amp; local decommissioned list</span>
+              </div>
+              <div class="flex gap-2.5 mb-3">
+                <input
+                  id="vrs-search-input"
+                  type="text"
+                  placeholder="Enter serial number (or click a sample serial pill above)"
+                  class="flex-1 bg-[#070b14]/90 border border-slate-700/80 rounded-lg px-3.5 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-cyan-500"
+                  onkeydown="if(event.key==='Enter') searchSerial()"
+                />
+                <button
+                  onclick="searchSerial()"
+                  class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs px-5 py-2 rounded-lg transition cursor-pointer"
+                >
+                  Lookup
+                </button>
+              </div>
+              <div id="vrs-search-result" class="bg-[#070b14]/90 border border-slate-800/80 rounded-xl p-3.5 text-xs text-slate-500">
+                Enter a serial number to verify its status.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 8: Live Activity / Application Log -->
+        <section id="view-logs" class="view-section">
+          <div class="glass-panel rounded-2xl p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-sm font-semibold text-slate-100">Application Log / Live Events</h2>
+                <p class="text-[11px] text-slate-400">Real-time WebSocket stream · Click XML on any row to export EPCIS 1.2</p>
+              </div>
+            </div>
+            <div id="activity-log" class="space-y-2.5">
+              <div class="text-xs text-slate-500">Waiting for events...</div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
   </div>
 
   <script>
@@ -306,6 +435,20 @@
     const logEl = document.getElementById("activity-log");
     let firstLog = true;
     let lastGeneratedSerials = [];
+
+    function switchView(viewId) {
+      document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
+      document.getElementById(viewId).classList.add("active");
+
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-view") === viewId);
+      });
+    }
+
+    function toggleSidebar() {
+      const sb = document.getElementById("nav-sidebar");
+      sb.classList.toggle("hidden");
+    }
 
     function addLog(badgeText, badgeClass, detail, timestamp, eventId) {
       if (firstLog) {
@@ -482,7 +625,6 @@
               const isLast = idx === children.length - 1;
               return `
                 <div class="relative flex items-center justify-between pl-6 py-1.5 group">
-                  <!-- Vertical & horizontal tree connector lines -->
                   <span class="absolute left-2 top-0 ${isLast ? "h-1/2" : "h-full"} w-px bg-amber-500/40"></span>
                   <span class="absolute left-2 top-1/2 w-3.5 h-px bg-amber-500/40"></span>
                   <div class="flex items-center gap-2">
