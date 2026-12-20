@@ -1,0 +1,246 @@
+{
+  "38B6CFB1": {
+    "type": "VERIFY_BARCODE",
+    "result": {
+      "raw": "(01)07501200000027(21)81502241000000000004(17)281231(10)BATCH001",
+      "gtin": "07501200000027",
+      "serial_number": "81502241000000000004",
+      "lot_number": "BATCH001",
+      "expiry_date": "2028-12-31",
+      "mfg_date": null,
+      "sscc": null,
+      "is_valid": true,
+      "epc_uri": "urn:epc:id:sgtin:750120.0000002.81502241000000000004",
+      "object_type": "SGTIN",
+      "error": null
+    },
+    "timestamp": "14:40:04 UTC",
+    "event_id": "38B6CFB1"
+  },
+  "F12F7F96": {
+    "type": "SHIPMENT_DISPATCHED",
+    "result": {
+      "sscc": "003953720000000018",
+      "destination": "McKesson",
+      "delivery_no": "DEL-2026-001",
+      "unit_count": 0,
+      "status": "SHIPPED"
+    },
+    "timestamp": "14:40:06 UTC",
+    "event_id": "F12F7F96"
+  },
+  "0B805D6B": {
+    "type": "EPCIS_UPLOADED",
+    "result": {
+      "instance_id": "005056ABAA671FD0AA802C52D07EC6CB",
+      "sender": "urn:epc:id:sgln:030378.000002.0",
+      "receiver": "urn:epc:id:sgln:0010939.00000.0",
+      "product_count": 176,
+      "location_count": 4,
+      "products_preview": [
+        {
+          "id": "urn:epc:idpat:sgtin:030378.0001401.*",
+          "name": "Methotrexate 2.5mg T 100s",
+          "ndc": "00378001401",
+          "manufacturer": "Mylan"
+        },
+        {
+          "id": "urn:epc:idpat:sgtin:030378.0003201.*",
+          "name": "Metoprolol Tartrate  50mg T  100s",
+          "ndc": "00378003201",
+          "manufacturer": "Mylan"
+        },
+        {
+          "id": "urn:epc:idpat:sgtin:030378.0004710.*",
+          "name": "Metoprolol Tartrate 100mg T 1000s",
+          "ndc": "00378004710",
+          "manufacturer": "MYLAN PHARMACEUTICALS INC."
+        },
+        {
+          "id": "urn:epc:idpat:sgtin:030378.0013701.*",
+          "name": "Allopurinol 100mg T  100s",
+          "ndc": "00378013701",
+          "manufacturer": "MYLAN PHARMACEUTICALS INC."
+        },
+        {
+          "id": "urn:epc:idpat:sgtin:030378.0018105.*",
+          "name": "Allopurinol 300mg T  500s",
+          "ndc": "00378018105",
+          "manufacturer": "MYLAN PHARMACEUTICALS INC."
+        }
+      ],
+      "locations_preview": [
+        {
+          "id": "urn:epc:id:sgln:030378.000002.0",
+          "name": "Mylan Distribution Center Greensboro DC",
+          "city": "Greensboro",
+          "state": "NC"
+        },
+        {
+          "id": "urn:epc:id:sgln:030378.000002.0",
+          "name": "Viatris (Legacy Mylan)",
+          "city": "Greensboro",
+          "state": "NC"
+        },
+        {
+          "id": "urn:epc:id:sgln:0010939.00000.0",
+          "name": "McKesson Corporation",
+          "city": "San Francisco",
+          "state": "CA"
+        },
+        {
+          "id": "urn:epc:id:sgln:0010939.10600.0",
+          "name": "McKesson Corp/Olive Branch, MS NRDC",
+          "city": "Olive Branch",
+          "state": "MS"
+        }
+      ],
+      "total_events": 1467,
+      "event_summary": {
+        "ObjectEvent": 187,
+        "AggregationEvent": 1280
+      },
+      "total_serials": 40162,
+      "sample_serials": [
+        "2TXKNHFTX6",
+        "2VT1PMCHN7",
+        "2ACNF68R9K",
+        "13C883VH78",
+        "2FV557F9HM",
+        "246MX7NG6F"
+      ],
+      "filename": "19KCK13X7H.xml"
+    },
+    "timestamp": "16:09:32 UTC",
+    "event_id": "0B805D6B"
+  },
+  "DC9F7C16": {
+    "type": "SNM_GENERATE",
+    "result": {
+      "range_id": "RNG-US-001",
+      "gtin": "07501200000027",
+      "mode": "randomized",
+      "count": 5,
+      "serials": [
+        "DD9HAJ6KW9FW",
+        "N2NDSS9K8QGP",
+        "7LRBMDTL3MG5",
+        "P27R6DXA6UYG",
+        "QUXKF3PJYKHC"
+      ],
+      "fill_pct": 0.1
+    },
+    "timestamp": "16:14:54 UTC",
+    "event_id": "DC9F7C16"
+  },
+  "A940CC46": {
+    "type": "EPCIS_UPLOADED",
+    "result": {
+      "instance_id": "005056ABAA671FD0AA802C52D07EC6CB",
+      "sender": "urn:epc:id:sgln:030378.000002.0",
+      "receiver": "urn:epc:id:sgln:0010939.00000.0",
+      "product_count": 176,
+      "location_count": 4,
+      "products_preview": [
+        {
+          "id": "urn:epc:idpat:sgtin:030378.0001401.*",
+          "name": "Methotrexate 2.5mg T 100s",
+          "ndc": "00378001401",
+          "manufacturer": "Mylan"
+        },
+        {
+          "id": "urn:epc:idpat:sgtin:030378.0003201.*",
+          "name": "Metoprolol Tartrate  50mg T  100s",
+          "ndc": "00378003201",
+          "manufacturer": "Mylan"
+        },
+        {
+          "id": "urn:epc:idpat:sgtin:030378.0004710.*",
+          "name": "Metoprolol Tartrate 100mg T 1000s",
+          "ndc": "00378004710",
+          "manufacturer": "MYLAN PHARMACEUTICALS INC."
+        },
+        {
+          "id": "urn:epc:idpat:sgtin:030378.0013701.*",
+          "name": "Allopurinol 100mg T  100s",
+          "ndc": "00378013701",
+          "manufacturer": "MYLAN PHARMACEUTICALS INC."
+        },
+        {
+          "id": "urn:epc:idpat:sgtin:030378.0018105.*",
+          "name": "Allopurinol 300mg T  500s",
+          "ndc": "00378018105",
+          "manufacturer": "MYLAN PHARMACEUTICALS INC."
+        }
+      ],
+      "locations_preview": [
+        {
+          "id": "urn:epc:id:sgln:030378.000002.0",
+          "name": "Mylan Distribution Center Greensboro DC",
+          "city": "Greensboro",
+          "state": "NC"
+        },
+        {
+          "id": "urn:epc:id:sgln:030378.000002.0",
+          "name": "Viatris (Legacy Mylan)",
+          "city": "Greensboro",
+          "state": "NC"
+        },
+        {
+          "id": "urn:epc:id:sgln:0010939.00000.0",
+          "name": "McKesson Corporation",
+          "city": "San Francisco",
+          "state": "CA"
+        },
+        {
+          "id": "urn:epc:id:sgln:0010939.10600.0",
+          "name": "McKesson Corp/Olive Branch, MS NRDC",
+          "city": "Olive Branch",
+          "state": "MS"
+        }
+      ],
+      "total_events": 1467,
+      "event_summary": {
+        "ObjectEvent": 187,
+        "AggregationEvent": 1280
+      },
+      "total_serials": 40162,
+      "sample_serials": [
+        "2TXKNHFTX6",
+        "2VT1PMCHN7",
+        "2ACNF68R9K",
+        "13C883VH78",
+        "2FV557F9HM",
+        "246MX7NG6F"
+      ],
+      "filename": "19KCK13X7H.xml",
+      "indexed_serials_total": 20081
+    },
+    "timestamp": "16:15:19 UTC",
+    "event_id": "A940CC46"
+  },
+  "05BD7BD9": {
+    "type": "DECOMMISSION",
+    "result": {
+      "serial": "DD9HAJ6KW9FW",
+      "status": "DECOMMISSIONED",
+      "reason": "DAMAGED",
+      "note": "",
+      "removed_from": []
+    },
+    "timestamp": "16:15:28 UTC",
+    "event_id": "05BD7BD9"
+  },
+  "932212B0": {
+    "type": "DECOMMISSION",
+    "result": {
+      "serial": "DD9HAJ6KW9FW",
+      "status": "DECOMMISSIONED",
+      "reason": "DAMAGED",
+      "note": "",
+      "removed_from": []
+    },
+    "timestamp": "16:15:28 UTC",
+    "event_id": "932212B0"
+  }
+}

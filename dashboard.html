@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PharmaTrace AI — Control Tower</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#050914] text-slate-100 min-h-screen font-sans antialiased">
+  <div class="max-w-5xl mx-auto px-6 py-8">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="text-2xl font-bold text-cyan-400 tracking-tight">PharmaTrace AI</h1>
+        <p class="text-xs text-slate-400 mt-0.5">Real-Time Serialization &amp; GS1 Control Tower</p>
+      </div>
+      <span id="ws-status" class="px-3 py-1 rounded-full text-xs font-medium bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">
+        ● Connecting...
+      </span>
+    </div>
+
+    <!-- Top Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+
+      <!-- 1. GS1 Barcode Verifier -->
+      <div class="bg-[#0d1424] border border-slate-800/80 rounded-2xl p-6 shadow-xl">
+        <h2 class="text-sm font-semibold text-slate-200 mb-4">1. GS1 Barcode Verifier</h2>
+        <input
+          id="barcode-input"
+          type="text"
+          value="(01)07501200000027(21)81502241000000000004(17)281231(10)BATCH001"
+          class="w-full bg-[#070b14] border border-slate-700/80 rounded-lg px-3.5 py-2.5 text-xs text-slate-200 font-mono focus:outline-none focus:border-cyan-500 mb-3"
+        />
+        <button
+          onclick="verifyBarcode()"
+          class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm py-2.5 rounded-lg transition cursor-pointer"
+        >
+          Verify Product Barcode
+        </button>
+
+        <div id="verify-result" class="mt-4 bg-[#070b14] border border-slate-800/80 rounded-xl p-4 text-xs text-slate-400">
+          No barcode verified yet.
+        </div>
+      </div>
+
+      <!-- 2. Serial Number Generator -->
+      <div class="bg-[#0d1424] border border-slate-800/80 rounded-2xl p-6 shadow-xl">
+        <h2 class="text-sm font-semibold text-slate-200 mb-4">2. Serial Number Generator</h2>
+        <div class="flex gap-2.5 mb-3">
+          <input
+            id="snm-qty"
+            type="number"
+            min="1"
+            max="50"
+            value="5"
+            class="w-24 bg-[#070b14] border border-slate-700/80 rounded-lg px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+          />
+          <select
+            id="snm-mode"
+            class="flex-1 bg-[#070b14] border border-slate-700/80 rounded-lg px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+          >
+            <option value="randomized">Randomized</option>
+            <option value="sequential">Sequential</option>
+          </select>
+        </div>
+        <button
+          onclick="generateSerials()"
+          class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm py-2.5 rounded-lg transition cursor-pointer"
+        >
+          Generate Serial Numbers
+        </button>
+
+        <div id="snm-result" class="mt-4 bg-[#070b14] border border-slate-800/80 rounded-xl p-4 text-xs text-slate-400">
+          No serial numbers generated yet.
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Product Master Data (Phase A) -->
+    <div class="bg-[#0d1424] border border-slate-800/80 rounded-2xl p-6 shadow-xl mb-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-semibold text-slate-200">3. Product Master Data (Phase A)</h2>
+        <span class="text-[11px] text-slate-400">GTIN Trade Items</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 mb-4">
+        <input id="prod-gtin" type="text" placeholder="GTIN (14 digits)" class="bg-[#070b14] border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-cyan-500" />
+        <input id="prod-name" type="text" placeholder="Medicine Name" class="md:col-span-2 bg-[#070b14] border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500" />
+        <div class="flex gap-2">
+          <input id="prod-country" type="text" placeholder="US" maxlength="2" class="w-16 bg-[#070b14] border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 uppercase focus:outline-none focus:border-cyan-500" />
+          <button onclick="addProduct()" class="flex-1 bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-xs py-2 rounded-lg transition cursor-pointer">
+            + Add
+          </button>
+        </div>
+      </div>
+      <div id="product-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+    </div>
+
+    <!-- 4. Aggregation: Pack to Case SSCC (Phase B, Stage 12) -->
+    <div class="bg-[#0d1424] border border-slate-800/80 rounded-2xl p-6 shadow-xl mb-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-semibold text-slate-200">4. Aggregation — Pack to Case (Stage 12)</h2>
+        <span class="text-[11px] text-slate-400">Parent SSCC → Child Serials</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 mb-4">
+        <input
+          id="agg-sscc"
+          type="text"
+          value="003953720000000018"
+          placeholder="Case SSCC"
+          class="bg-[#070b14] border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-amber-500"
+        />
+        <input
+          id="agg-children"
+          type="text"
+          placeholder="Serials comma-separated (or click Use Last)"
+          class="md:col-span-2 bg-[#070b14] border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-amber-500"
+        />
+        <div class="flex gap-2">
+          <button
+            onclick="useLastSerials()"
+            class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-semibold text-xs px-3 py-2 rounded-lg transition cursor-pointer"
+          >
+            Use Last
+          </button>
+          <button
+            onclick="packToCase()"
+            class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs py-2 rounded-lg transition cursor-pointer"
+          >
+            Pack Case
+          </button>
+        </div>
+      </div>
+      <div id="hierarchy-list" class="space-y-2.5 text-xs text-slate-400">
+        No cases packed yet.
+      </div>
+    </div>
+
+    <!-- 5. Decommissioning (Phase B, Stage 11) -->
+    <div class="bg-[#0d1424] border border-slate-800/80 rounded-2xl p-6 shadow-xl mb-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-semibold text-slate-200">5. Decommissioning (Stage 11)</h2>
+        <span class="text-[11px] text-rose-400">Block damaged / rejected serials</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 mb-4">
+        <input
+          id="dec-serial"
+          type="text"
+          placeholder="Serial Number"
+          class="bg-[#070b14] border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-rose-500"
+        />
+        <select
+          id="dec-reason"
+          class="bg-[#070b14] border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-rose-500"
+        >
+          <option value="DAMAGED">DAMAGED</option>
+          <option value="EXPIRED">EXPIRED</option>
+          <option value="RECALLED">RECALLED</option>
+          <option value="QUALITY_REJECT">QUALITY_REJECT</option>
+        </select>
+        <input
+          id="dec-note"
+          type="text"
+          placeholder="Note (e.g. Label torn)"
+          class="bg-[#070b14] border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-rose-500"
+        />
+        <button
+          onclick="decommissionSerial()"
+          class="bg-rose-500 hover:bg-rose-400 text-white font-semibold text-xs py-2 rounded-lg transition cursor-pointer"
+        >
+          Decommission
+        </button>
+      </div>
+      <div id="decommission-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-400">
+        No decommissioned serials yet.
+      </div>
+    </div>
+
+    <!-- 6. Warehouse Shipping & Outbound EPCIS Event (Phase D, Stage 23–24) -->
+    <div class="bg-[#0d1424] border border-slate-800/80 rounded-2xl p-6 shadow-xl mb-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-semibold text-slate-200">6. Warehouse Shipping &amp; Outbound EPCIS (Stage 23–24)</h2>
+        <span class="text-[11px] text-sky-400">Dispatch packed Case SSCC &amp; Export XML</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 mb-4">
+        <input
+          id="ship-sscc"
+          type="text"
+          value="003953720000000018"
+          placeholder="Case SSCC"
+          class="bg-[#070b14] border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-sky-500"
+        />
+        <input
+          id="ship-dest"
+          type="text"
+          value="McKesson"
+          placeholder="Destination / Wholesaler"
+          class="bg-[#070b14] border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500"
+        />
+        <input
+          id="ship-deliv"
+          type="text"
+          value="DEL-2026-001"
+          placeholder="Delivery No."
+          class="bg-[#070b14] border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-sky-500"
+        />
+        <button
+          onclick="shipCase()"
+          class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs py-2 rounded-lg transition cursor-pointer"
+        >
+          Ship Case
+        </button>
+      </div>
+      <div id="shipment-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-400">
+        No shipments dispatched yet.
+      </div>
+    </div>
+
+    <!-- 7. Inbound EPCIS 1.2 XML Upload, Parser & VRS Serial Search -->
+    <div class="bg-[#0d1424] border border-slate-800/80 rounded-2xl p-6 shadow-xl mb-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-semibold text-slate-200">7. Inbound EPCIS 1.2 XML Upload &amp; VRS Search</h2>
+        <span class="text-[11px] text-violet-400">Ingest real SAP ATTP .xml files &amp; verify serials</span>
+      </div>
+
+      <!-- File Upload Row -->
+      <div class="flex flex-col sm:flex-row gap-2.5 mb-4">
+        <input
+          id="epcis-file"
+          type="file"
+          accept=".xml"
+          class="flex-1 bg-[#070b14] border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-300 file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-violet-600 file:text-white hover:file:bg-violet-500"
+        />
+        <button
+          onclick="uploadEpcisXml()"
+          class="bg-violet-500 hover:bg-violet-400 text-white font-semibold text-xs px-5 py-2 rounded-lg transition cursor-pointer"
+        >
+          Parse &amp; Index XML
+        </button>
+      </div>
+
+      <!-- Parse Summary -->
+      <div id="epcis-parse-result" class="bg-[#070b14] border border-slate-800/80 rounded-xl p-4 text-xs text-slate-400 mb-4">
+        No EPCIS XML file uploaded yet.
+      </div>
+
+      <!-- VRS Serial Search Bar -->
+      <div class="border-t border-slate-800/80 pt-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-300">VRS Serial Lookup</span>
+          <span class="text-[11px] text-slate-500">Checks uploaded XML index &amp; local decommissioned list</span>
+        </div>
+        <div class="flex gap-2.5 mb-3">
+          <input
+            id="vrs-search-input"
+            type="text"
+            placeholder="Enter serial number (or click a sample serial pill above)"
+            class="flex-1 bg-[#070b14] border border-slate-700/80 rounded-lg px-3.5 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-cyan-500"
+            onkeydown="if(event.key==='Enter') searchSerial()"
+          />
+          <button
+            onclick="searchSerial()"
+            class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs px-5 py-2 rounded-lg transition cursor-pointer"
+          >
+            Lookup
+          </button>
+        </div>
+        <div id="vrs-search-result" class="bg-[#070b14] border border-slate-800/80 rounded-xl p-3.5 text-xs text-slate-500">
+          Enter a serial number to verify its status.
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Activity Log -->
+    <div class="bg-[#0d1424] border border-slate-800/80 rounded-2xl p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-semibold text-slate-200">Live Activity Log</h2>
+        <span class="text-[11px] text-slate-400">Click XML on any row to export EPCIS 1.2</span>
+      </div>
+      <div id="activity-log" class="space-y-2.5">
+        <div class="text-xs text-slate-500">Waiting for events...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const wsStatus = document.getElementById("ws-status");
+    const logEl = document.getElementById("activity-log");
+    let firstLog = true;
+    let lastGeneratedSerials = [];
+
+    function addLog(badgeText, badgeClass, detail, timestamp, eventId) {
+      if (firstLog) {
+        logEl.innerHTML = "";
+        firstLog = false;
+      }
+      const xmlBtn = eventId
+        ? `<a href="/api/epcis/export/event/${eventId}" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 text-[10px] font-semibold transition">XML</a>`
+        : "";
+      const row = document.createElement("div");
+      row.className = "flex items-center justify-between bg-[#070b14] border border-slate-800/70 rounded-xl px-4 py-3 text-xs";
+      row.innerHTML = `
+        <div class="flex items-center gap-3">
+          <span class="font-semibold ${badgeClass}">${badgeText}</span>
+          <span class="text-slate-400">${detail}</span>
+        </div>
+        <div class="flex items-center gap-3">
+          ${xmlBtn}
+          <span class="text-slate-500 font-mono text-[11px]">${timestamp}</span>
+        </div>
+      `;
+      logEl.prepend(row);
+    }
+
+    function renderEventMessage(msg) {
+      const r = msg.result || {};
+      const ts = msg.timestamp || "";
+      const eid = msg.event_id || "";
+
+      if (msg.type === "VERIFY_BARCODE") {
+        addLog("✓ Verified SGTIN", "text-emerald-400", `GTIN: ${r.gtin || "N/A"} · Lot: ${r.lot || "N/A"}`, ts, eid);
+      } else if (msg.type === "SNM_GENERATE") {
+        addLog(`+ Generated ${r.count} Serials`, "text-cyan-400", `Range: ${r.range_id} · Fill: ${r.fill_pct}%`, ts, eid);
+      } else if (msg.type === "PRODUCT_CREATED") {
+        addLog("+ Added Product", "text-indigo-400", `${r.name} (${r.gtin} · ${r.country})`, ts, eid);
+      } else if (msg.type === "AGGREGATION_PACK") {
+        const blockedNote = (r.blocked && r.blocked.length > 0) ? ` · Blocked: ${r.blocked.join(", ")}` : "";
+        addLog("📦 Packed Case", "text-amber-400", `SSCC: ${r.parent_sscc} · +${r.children_added} (Total: ${r.total_in_parent})${blockedNote}`, ts, eid);
+      } else if (msg.type === "DECOMMISSION") {
+        const unpackedNote = (r.removed_from && r.removed_from.length > 0) ? ` · Unpacked from: ${r.removed_from.join(", ")}` : "";
+        addLog("✕ Decommissioned", "text-rose-400", `${r.serial} · ${r.reason}${r.note ? " (" + r.note + ")" : ""}${unpackedNote}`, ts, eid);
+      } else if (msg.type === "SHIPMENT_DISPATCHED") {
+        addLog("🚚 Shipped Case", "text-sky-400", `SSCC: ${r.sscc} → ${r.destination} · ${r.delivery_no} (${r.unit_count} units)`, ts, eid);
+      } else if (msg.type === "EPCIS_UPLOADED") {
+        addLog("📥 Parsed EPCIS XML", "text-violet-400", `${r.filename || "XML"} · ${r.total_events || 0} events · ${r.total_serials || 0} EPCs`, ts, eid);
+      }
+    }
+
+    // WebSocket connection
+    const wsProtocol = location.protocol === "https:" ? "wss" : "ws";
+    const ws = new WebSocket(`${wsProtocol}://${location.host}/ws`);
+
+    ws.onopen = () => {
+      wsStatus.textContent = "● Live Connected";
+      wsStatus.className = "px-3 py-1 rounded-full text-xs font-medium bg-emerald-950/60 text-emerald-400 border border-emerald-800/60";
+    };
+
+    ws.onclose = () => {
+      wsStatus.textContent = "● Disconnected";
+      wsStatus.className = "px-3 py-1 rounded-full text-xs font-medium bg-rose-950/60 text-rose-400 border border-rose-800/60";
+    };
+
+    ws.onmessage = (event) => {
+      const msg = JSON.parse(event.data);
+      renderEventMessage(msg);
+
+      if (msg.type === "PRODUCT_CREATED") loadProducts();
+      if (msg.type === "AGGREGATION_PACK") loadHierarchy();
+      if (msg.type === "DECOMMISSION") {
+        loadDecommissioned();
+        loadHierarchy();
+      }
+      if (msg.type === "SHIPMENT_DISPATCHED") loadShipments();
+    };
+
+    async function verifyBarcode() {
+      const barcode = document.getElementById("barcode-input").value;
+      const res = await fetch("/api/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ barcode })
+      });
+      const data = await res.json();
+      const box = document.getElementById("verify-result");
+      const valid = data.valid !== false;
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${valid ? "bg-emerald-950 text-emerald-400 border border-emerald-800" : "bg-rose-950 text-rose-400 border border-rose-800"}">
+            ${valid ? "✓ Authentic SGTIN" : "✕ Invalid Barcode"}
+          </span>
+          <span class="text-[11px] text-slate-400">Exp: ${data.expiry || data.expiry_date || "N/A"}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1 text-[11px]">
+          <div><span class="text-slate-500">GTIN:</span> <span class="text-slate-200 font-mono">${data.gtin || "N/A"}</span></div>
+          <div><span class="text-slate-500">Lot:</span> <span class="text-slate-200 font-mono">${data.lot || "N/A"}</span></div>
+          <div class="col-span-2"><span class="text-slate-500">Serial:</span> <span class="text-slate-200 font-mono">${data.serial || "N/A"}</span></div>
+        </div>
+      `;
+    }
+
+    async function generateSerials() {
+      const quantity = parseInt(document.getElementById("snm-qty").value || "5", 10);
+      const mode = document.getElementById("snm-mode").value;
+      const res = await fetch("/api/snm/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ quantity, mode })
+      });
+      const data = await res.json();
+      lastGeneratedSerials = data.serials || [];
+
+      const box = document.getElementById("snm-result");
+      const pills = lastGeneratedSerials
+        .map(s => `<span class="px-2.5 py-1 rounded-md bg-cyan-950/60 border border-cyan-800/60 text-cyan-300 font-mono text-[11px]">${s}</span>`)
+        .join("");
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-slate-200 font-semibold">${data.count} Serials Ready</span>
+          <span class="text-slate-400">Range Fill: ${data.fill_pct}%</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">${pills}</div>
+      `;
+    }
+
+    async function loadProducts() {
+      const res = await fetch("/api/products");
+      const data = await res.json();
+      const list = document.getElementById("product-list");
+      list.innerHTML = (data.products || []).map(p => `
+        <div class="flex items-center justify-between bg-[#070b14] border border-slate-800/80 rounded-xl px-3.5 py-2.5">
+          <div>
+            <div class="text-slate-200 font-medium">${p.name}</div>
+            <div class="text-slate-500 font-mono text-[11px]">GTIN: ${p.gtin}</div>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-semibold">${p.country}</span>
+        </div>
+      `).join("");
+    }
+
+    async function addProduct() {
+      const gtin = document.getElementById("prod-gtin").value.trim();
+      const name = document.getElementById("prod-name").value.trim();
+      const country = document.getElementById("prod-country").value.trim() || "US";
+      if (!gtin || !name) return;
+
+      await fetch("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gtin, name, country })
+      });
+      document.getElementById("prod-gtin").value = "";
+      document.getElementById("prod-name").value = "";
+      document.getElementById("prod-country").value = "";
+    }
+
+    async function loadHierarchy() {
+      const res = await fetch("/api/aggregation");
+      const data = await res.json();
+      const tree = data.hierarchy || {};
+      const keys = Object.keys(tree);
+      const container = document.getElementById("hierarchy-list");
+
+      if (keys.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-500">No cases packed yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = keys.map(sscc => {
+        const children = tree[sscc] || [];
+        const pills = children
+          .map(sn => `<span class="px-2 py-0.5 rounded bg-amber-950/60 border border-amber-800/60 text-amber-300 font-mono text-[11px]">${sn}</span>`)
+          .join("");
+        return `
+          <div class="bg-[#070b14] border border-slate-800/80 rounded-xl p-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-slate-200 font-mono font-semibold text-xs">SSCC: ${sscc}</span>
+              <span class="text-[11px] text-amber-400 font-medium">${children.length} units inside</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">${pills}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function useLastSerials() {
+      if (lastGeneratedSerials.length === 0) return;
+      document.getElementById("agg-children").value = lastGeneratedSerials.join(", ");
+    }
+
+    async function packToCase() {
+      const parent_sscc = document.getElementById("agg-sscc").value.trim();
+      const rawChildren = document.getElementById("agg-children").value;
+      const child_serials = rawChildren.split(",").map(s => s.trim()).filter(Boolean);
+      if (!parent_sscc || child_serials.length === 0) return;
+
+      await fetch("/api/aggregation/pack", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ parent_sscc, child_serials })
+      });
+      document.getElementById("agg-children").value = "";
+    }
+
+    async function loadDecommissioned() {
+      const res = await fetch("/api/decommission");
+      const data = await res.json();
+      const items = data.decommissioned || {};
+      const keys = Object.keys(items);
+      const container = document.getElementById("decommission-list");
+
+      if (keys.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-500">No decommissioned serials yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = keys.map(sn => {
+        const info = items[sn];
+        return `
+          <div class="flex items-center justify-between bg-[#070b14] border border-rose-900/60 rounded-xl px-3.5 py-2.5">
+            <div>
+              <div class="text-rose-300 font-mono text-[11px] font-semibold">${sn}</div>
+              <div class="text-slate-500 text-[11px]">${info.note || "No note"}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-rose-950 text-rose-400 border border-rose-800/60 text-[10px] font-semibold">${info.reason}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function decommissionSerial() {
+      const serial = document.getElementById("dec-serial").value.trim();
+      const reason = document.getElementById("dec-reason").value;
+      const note = document.getElementById("dec-note").value.trim();
+      if (!serial) return;
+
+      await fetch("/api/decommission", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ serial, reason, note })
+      });
+      document.getElementById("dec-serial").value = "";
+      document.getElementById("dec-note").value = "";
+    }
+
+    async function loadShipments() {
+      const res = await fetch("/api/shipments");
+      const data = await res.json();
+      const shipments = data.shipments || [];
+      const container = document.getElementById("shipment-list");
+
+      if (shipments.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-500">No shipments dispatched yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = shipments.map(s => {
+        const exportUrl = `/api/epcis/export?sscc=${encodeURIComponent(s.sscc)}&destination=${encodeURIComponent(s.destination)}&delivery_no=${encodeURIComponent(s.delivery_no)}`;
+        return `
+          <div class="flex items-center justify-between bg-[#070b14] border border-sky-900/60 rounded-xl px-3.5 py-2.5">
+            <div>
+              <div class="text-sky-300 font-mono text-[11px] font-semibold">SSCC: ${s.sscc}</div>
+              <div class="text-slate-400 text-[11px]">${s.destination} · ${s.delivery_no} (${s.unit_count} units)</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <a
+                href="${exportUrl}"
+                class="px-2.5 py-1 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 text-[10px] font-semibold transition"
+              >
+                Download XML
+              </a>
+              <span class="px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800/60 text-[10px] font-semibold">${s.status}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function shipCase() {
+      const sscc = document.getElementById("ship-sscc").value.trim();
+      const destination = document.getElementById("ship-dest").value.trim();
+      const delivery_no = document.getElementById("ship-deliv").value.trim();
+      if (!sscc || !destination || !delivery_no) return;
+
+      await fetch("/api/ship", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sscc, destination, delivery_no })
+      });
+    }
+
+    function quickSearchSerial(sn) {
+      document.getElementById("vrs-search-input").value = sn;
+      searchSerial();
+    }
+
+    async function uploadEpcisXml() {
+      const fileInput = document.getElementById("epcis-file");
+      const box = document.getElementById("epcis-parse-result");
+      if (!fileInput.files || fileInput.files.length === 0) {
+        box.innerHTML = `<span class="text-rose-400">Please select an .xml file first.</span>`;
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+
+      box.innerHTML = `<span class="text-violet-300">Parsing &amp; indexing ${fileInput.files[0].name}...</span>`;
+
+      const res = await fetch("/api/epcis/upload", {
+        method: "POST",
+        body: formData
+      });
+      const data = await res.json();
+
+      const eventBadges = Object.entries(data.event_summary || {})
+        .map(([k, v]) => `<span class="px-2 py-0.5 rounded bg-violet-950/70 border border-violet-800/60 text-violet-300 text-[10px] font-semibold">${k}: ${v}</span>`)
+        .join(" ");
+
+      const samplePills = (data.sample_serials || [])
+        .map(s => `<button onclick="quickSearchSerial('${s}')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-cyan-900 text-slate-200 hover:text-cyan-200 font-mono text-[10px] transition cursor-pointer" title="Click to lookup in VRS">${s}</button>`)
+        .join(" ");
+
+      const productRows = (data.products_preview || [])
+        .map(p => `<div class="text-[11px] text-slate-300">• ${p.name} <span class="text-slate-500 font-mono">(NDC: ${p.ndc || "N/A"})</span></div>`)
+        .join("");
+
+      box.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3 text-[11px]">
+          <div><span class="text-slate-500">Instance ID:</span> <span class="text-slate-200 font-mono">${data.instance_id || "N/A"}</span></div>
+          <div><span class="text-slate-500">Total Events / EPCs:</span> <span class="text-violet-300 font-semibold">${data.total_events} / ${data.total_serials}</span></div>
+          <div><span class="text-slate-500">Sender:</span> <span class="text-slate-300 font-mono">${data.sender || "N/A"}</span></div>
+          <div><span class="text-slate-500">Indexed for VRS:</span> <span class="text-emerald-400 font-semibold">${data.indexed_serials_total || 0} unique serials</span></div>
+        </div>
+        ${eventBadges ? `<div class="flex flex-wrap gap-1.5 mb-2.5">${eventBadges}</div>` : ""}
+        ${productRows ? `<div class="mb-2.5 space-y-0.5"><div class="text-[10px] uppercase tracking-wider text-slate-500">Products (${data.product_count})</div>${productRows}</div>` : ""}
+        ${samplePills ? `<div><div class="text-[10px] uppercase tracking-wider text-slate-500 mb-1">Sample Serials (click to verify)</div><div class="flex flex-wrap gap-1.5">${samplePills}</div></div>` : ""}
+      `;
+    }
+
+    async function searchSerial() {
+      const sn = document.getElementById("vrs-search-input").value.trim();
+      const box = document.getElementById("vrs-search-result");
+      if (!sn) {
+        box.innerHTML = `<span class="text-slate-500">Enter a serial number to verify its status.</span>`;
+        return;
+      }
+
+      const res = await fetch(`/api/epcis/search/${encodeURIComponent(sn)}`);
+      const data = await res.json();
+
+      if (data.status === "DECOMMISSIONED") {
+        box.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-rose-400 font-semibold">✕ DECOMMISSIONED — ${data.serial}</span>
+            <span class="px-2 py-0.5 rounded bg-rose-950 text-rose-400 border border-rose-800 text-[10px] font-semibold">${data.details.reason}</span>
+          </div>
+          <div class="text-slate-400 text-[11px] mt-1">Note: ${data.details.note || "No note"}</div>
+        `;
+      } else if (data.status === "VERIFIED") {
+        const d = data.details || {};
+        box.innerHTML = `
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-emerald-400 font-semibold">✓ VERIFIED — ${data.serial}</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px] font-semibold">${d.biz_step || "ACTIVE"}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px]">
+            <div><span class="text-slate-500">Event Type:</span> <span class="text-slate-200">${d.event_type || "N/A"}</span></div>
+            <div><span class="text-slate-500">Parent SSCC:</span> <span class="text-slate-200 font-mono">${d.parent_sscc || "N/A"}</span></div>
+            <div class="sm:col-span-2"><span class="text-slate-500">EPC:</span> <span class="text-slate-300 font-mono">${d.epc || "N/A"}</span></div>
+            <div class="sm:col-span-2"><span class="text-slate-500">Event Time:</span> <span class="text-slate-400 font-mono">${d.event_time || "N/A"}</span></div>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `<span class="text-amber-400 font-semibold">? UNKNOWN — ${data.serial}</span> <span class="text-slate-400 text-[11px] ml-2">Not found in uploaded XML index or decommissioned list.</span>`;
+      }
+    }
+
+    async function loadEvents() {
+      const res = await fetch("/api/events");
+      const data = await res.json();
+      const events = data.events || [];
+      events.forEach(msg => renderEventMessage(msg));
+    }
+
+    // Load initial data on startup
+    loadProducts();
+    loadHierarchy();
+    loadDecommissioned();
+    loadShipments();
+    loadEvents();
+  </script>
+</body>
+</html>
